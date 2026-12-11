@@ -1,0 +1,121 @@
+name: Update LLVM SDK
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: SDK version, for example 22.1.8-lr.2. Leave empty to detect.
+        required: false
+        type: string
+      upstream_tag:
+        description: Stable upstream tag, for example llvmorg-22.1.8. Leave empty to detect.
+        required: false
+        type: string
+      jobs:
+        description: Parallel build jobs
+        type: number
+        default: 4
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-llvm-sdk
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: llvm/llvm-project
+  PACKAGE_NAME: llvm-windows-x64.tar.gz
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Check for a new LLVM release
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCED_VERSION: ${{ inputs.version }}
+          FORCED_UPSTREAM_TAG: ${{ inputs.upstream_tag }}
+        run: python scripts/check_update.py
+
+      - name: Setup build tools
+        if: steps.check.outputs.has_update == 'true'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Checkout LLVM
+        if: steps.check.outputs.has_update == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ steps.check.outputs.source }}
+          path: build/source
+          persist-credentials: false
+
+      - name: Build LLVM and Clang C++ SDK
+        if: steps.check.outputs.has_update == 'true'
+        env:
+          BUILD_JOBS: ${{ inputs.jobs || 4 }}
+          LLVM_SOURCE: ${{ steps.check.outputs.source }}
+          SDK_VERSION: ${{ steps.check.outputs.version }}
+        run: python scripts/build.py
+
+      - name: Verify static SDK contents and versions
+        if: steps.check.outputs.has_update == 'true'
+        run: python scripts/verify.py
+
+      - name: Package SDK
+        if: steps.check.outputs.has_update == 'true'
+        run: python scripts/package.py
+
+      - name: Verify release archive and checksum
+        if: steps.check.outputs.has_update == 'true'
+        run: python scripts/verify.py --archive dist/llvm-windows-x64.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.has_update == 'true'
+        with:
+          name: llvm-${{ steps.check.outputs.version }}-windows-x64-sdk
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+          compression-level: 0
+
+      - name: Record verified source and version
+        id: commit
+        if: steps.check.outputs.has_update == 'true'
+        env:
+          SDK_VERSION: ${{ steps.check.outputs.version }}
+          LLVM_TAG: ${{ steps.check.outputs.upstream_ref }}
+          LLVM_SOURCE: ${{ steps.check.outputs.source }}
+        run: python scripts/update_state.py --commit
+
+      - name: Publish verified SDK
+        if: steps.check.outputs.has_update == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.check.outputs.tag }}
+          target_commitish: ${{ steps.commit.outputs.sha }}
+          name: LLVM SDK ${{ steps.check.outputs.version }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.tar.gz
+            dist/*.sha256
+          body: |
+            LLVM/Clang C++ SDK built from `${{ steps.check.outputs.upstream_ref }}`
+            (`${{ steps.check.outputs.source }}`), packaged as `${{ steps.check.outputs.version }}`.
+            Windows x64, static LLVM/Clang libraries with /MD, X86/AArch64;
+            assertions ON, RTTI/EH/DIA OFF. No LLVM/Clang shared libraries are packaged.
+            Verified SDK contents, static linkage, compiler and tool versions,
+            configured target backends and archive SHA-256.
