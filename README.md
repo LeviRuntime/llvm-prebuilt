@@ -17,7 +17,7 @@ The SDK is installed to `dist/windows-x64/`. Installation stages files in a fres
 
 `verify.py` checks required headers and libraries, SDK metadata, tool versions, configured backends, relocatable installation prefixes and CMake static library exports. Archive verification checks SHA-256, required files and the embedded profile. Validation and packaging reject LLVM/Clang DLLs. These checks do not compile C++ programs.
 
-The workflow checks stable LLVM releases daily. Manual runs can set `version` and `upstream_tag`, while leaving them empty selects the latest stable release. It resolves the tag to a source commit, builds the SDK, validates the installation and archive, records the source and version, then publishes the release and checksum. Existing releases are immutable. Rebuilding a released LLVM version requires a new packaging revision, such as `22.1.8-lr.2`.
+The workflow checks stable LLVM releases daily. It uses the Windows 2022 runner and explicitly selects Visual Studio 2022 to keep the bootstrap Clang compatible with the MSVC standard library. Manual runs can set `version` and `upstream_tag`, while leaving them empty selects the latest stable release. It resolves the tag to a source commit, builds the SDK, validates the installation and archive, records the source and version, then publishes the release and checksum. Existing releases are immutable. Rebuilding a released LLVM version requires a new packaging revision, such as `22.1.8-lr.2`.
 
 Consumers use the `llvm-prebuilt` package from [LeviRuntime/xmake-repo](https://github.com/LeviRuntime/xmake-repo), without specifying a local LLVM path.
 

@@ -31,7 +31,7 @@ env:
 
 jobs:
   update:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 360
     steps:
       - name: Checkout
@@ -53,6 +53,9 @@ jobs:
       - name: Setup build tools
         if: steps.check.outputs.has_update == 'true'
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          vsversion: '2022'
+          arch: x64
 
       - name: Checkout LLVM
         if: steps.check.outputs.has_update == 'true'
