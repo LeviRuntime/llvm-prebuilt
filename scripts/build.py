@@ -16,7 +16,7 @@ from common import ROOT, capture, run, windows_environment
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default=os.environ.get("LLVM_SOURCE"), help="Exact upstream source commit")
-    parser.add_argument("--version", default=os.environ.get("SDK_VERSION"), help="Matching X.Y.Z-lr.N SDK version")
+    parser.add_argument("--version", default=os.environ.get("SDK_VERSION"), help="Matching X.Y.Z upstream LLVM version")
     parser.add_argument("--jobs", type=int, default=os.environ.get("BUILD_JOBS", 4))
     parser.add_argument("--build-dir", type=pathlib.Path, default=ROOT / "build/windows-x64")
     args = parser.parse_args()
@@ -27,8 +27,8 @@ def main():
     version = args.version or state["version"]
     match = VERSION.fullmatch(version)
     if not match:
-        parser.error("Expected an SDK version in the form X.Y.Z-lr.N")
-    upstream_version = ".".join(match.groups()[:3])
+        parser.error("Expected an SDK version in the form X.Y.Z")
+    upstream_version = version
     environment = windows_environment()
     source = ROOT / "build/source"
     build = args.build_dir.resolve()

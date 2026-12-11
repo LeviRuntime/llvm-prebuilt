@@ -9,7 +9,7 @@ import urllib.request
 
 UPSTREAM = "llvm/llvm-project"
 ASSET = "llvm-windows-x64.tar.gz"
-VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-lr\.([1-9]\d*)$")
+VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 TAG = re.compile(r"^llvmorg-(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 
 
@@ -62,24 +62,22 @@ def select(version="", upstream_tag=""):
     version = version.removeprefix("v")
     match = VERSION.fullmatch(version) if version else None
     if version and not match:
-        raise ValueError("SDK version must use <LLVM version>-lr.<revision>, for example 22.1.8-lr.2")
+        raise ValueError("SDK version must use the upstream LLVM version, for example 23.1.7")
     if not upstream_tag:
-        upstream_tag = "llvmorg-" + ".".join(match.groups()[:3]) if match else latest_tag()
+        upstream_tag = "llvmorg-" + version if match else latest_tag()
     upstream = TAG.fullmatch(upstream_tag)
     if not upstream:
         raise ValueError("Only stable llvmorg-X.Y.Z upstream tags are supported")
     core = ".".join(upstream.groups())
-    if match and ".".join(match.groups()[:3]) != core:
+    if match and version != core:
         raise ValueError("SDK version and upstream LLVM version disagree")
-    version = version or f"{core}-lr.1"
+    version = version or core
     repository = os.environ.get("GITHUB_REPOSITORY", "LeviRuntime/llvm-prebuilt")
     release = api_get(f"/repos/{repository}/releases/tags/v{version}")
     if release:
         assets = {asset["name"] for asset in release.get("assets", [])}
         if not {ASSET, ASSET + ".sha256"}.issubset(assets) or release.get("draft"):
             raise ValueError(f"Existing release v{version} is incomplete; repair it explicitly")
-        if match:
-            raise ValueError(f"Release v{version} already exists; increment the lr revision to rebuild")
         return {"has_update": "false", "version": version, "tag": f"v{version}", "upstream_ref": upstream_tag}
     return {
         "has_update": "true", "version": version, "tag": f"v{version}",

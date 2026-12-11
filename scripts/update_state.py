@@ -17,7 +17,7 @@ parser.add_argument("--commit", action="store_true", help="Commit verified state
 args = parser.parse_args()
 version = VERSION.fullmatch(args.version)
 tag = TAG.fullmatch(args.upstream)
-if not version or not tag or version.groups()[:3] != tag.groups():
+if not version or not tag or version.groups() != tag.groups():
     parser.error("SDK and upstream versions must agree")
 if not all(character in "0123456789abcdef" for character in args.source) or len(args.source) not in (40, 64):
     parser.error("Expected an exact upstream commit")

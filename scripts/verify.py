@@ -27,7 +27,7 @@ def check_profile(profile):
     for key, value in expected.items():
         if profile.get(key) != value:
             raise RuntimeError(f"Unexpected SDK profile: {key} must be {value}")
-    return ".".join(version.groups()[:3])
+    return ".".join(version.groups())
 
 
 def verify_sdk(sdk, environment):

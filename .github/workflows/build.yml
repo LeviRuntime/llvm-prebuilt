@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: SDK version, for example 22.1.8-lr.2. Leave empty to detect.
+        description: SDK version, for example 23.1.7. Leave empty to detect.
         required: false
         type: string
       upstream_tag:
@@ -122,3 +122,15 @@ jobs:
             assertions ON, RTTI/EH/DIA OFF. No LLVM/Clang shared libraries are packaged.
             Verified SDK contents, static linkage, compiler and tool versions,
             configured target backends and archive SHA-256.
+
+      - name: Checkout xmake package repository
+        uses: actions/checkout@v7
+        with:
+          repository: LeviRuntime/xmake-repo
+          token: ${{ secrets.XMAKE_REPO_TOKEN }}
+          path: build/xmake-repo
+
+      - name: Update published LLVM SDK package
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python build/xmake-repo/scripts/update_llvm.py --commit
