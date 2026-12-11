@@ -1,5 +1,5 @@
 {
-    "upstream": "",
-    "source": "",
-    "version": ""
+    "upstream": "llvmorg-23.1.7",
+    "source": "6532c21545b74e8dbc62183785d397da73e2442e",
+    "version": "23.1.7-lr.1"
 }
