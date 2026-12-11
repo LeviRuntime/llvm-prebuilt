@@ -126,6 +126,9 @@ def main():
         staging.replace(output)
         checksum = writer.checksum.hexdigest()
     output.with_suffix(output.suffix + ".sha256").write_text(f"{checksum}  {output.name}\n", encoding="utf-8")
+    if github_output := os.environ.get("GITHUB_OUTPUT"):
+        with open(github_output, "a", encoding="utf-8") as handle:
+            handle.write(f"sha256={checksum}\n")
     print(output)
     print(checksum)
 

@@ -21,7 +21,7 @@ The SDK is installed to `dist/windows-x64/`. Installation stages files in a fres
 
 The workflow checks stable LLVM releases daily. It uses the Windows 2022 runner and explicitly selects Visual Studio 2022 to keep the bootstrap Clang compatible with the MSVC standard library. Manual runs can set `version` and `upstream_tag`, while leaving them empty selects the latest stable release. It resolves the tag to a source commit, builds the SDK, validates the installation and archive, records the source and version, then publishes the release and checksum. Published versions are skipped on subsequent runs.
 
-After publishing, the workflow updates and pushes SDK versions and SHA-256 values to `LeviRuntime/xmake-repo`. Configure the `XMAKE_REPO_TOKEN` Actions secret in this repository with Contents read/write access to `xmake-repo`. The workflow's built-in token publishes this repository's release; the separate token authenticates the cross-repository push.
+After publishing, this repository's `scripts/update_package.py` writes the build's SDK version and SHA-256 into `LeviRuntime/xmake-repo` and pushes the updated recipe. Configure the `XMAKE_REPO_TOKEN` Actions secret in this repository with Contents read/write access to `xmake-repo`. The workflow's built-in token publishes this repository's release; the separate token authenticates the cross-repository push. Retrying after publication retrieves the existing release checksum and retries the recipe update.
 
 Consumers use the `llvm-prebuilt` package from [LeviRuntime/xmake-repo](https://github.com/LeviRuntime/xmake-repo), without specifying a local LLVM path.
 

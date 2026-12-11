@@ -79,6 +79,7 @@ jobs:
         run: python scripts/verify.py
 
       - name: Package SDK
+        id: package
         if: steps.check.outputs.has_update == 'true'
         run: python scripts/package.py
 
@@ -132,5 +133,6 @@ jobs:
 
       - name: Update published LLVM SDK package
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python build/xmake-repo/scripts/update_llvm.py --commit
+          SDK_VERSION: ${{ steps.check.outputs.version }}
+          SDK_SHA256: ${{ steps.package.outputs.sha256 || steps.check.outputs.sha256 }}
+        run: python scripts/update_package.py --repository build/xmake-repo --commit

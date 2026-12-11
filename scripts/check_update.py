@@ -75,10 +75,18 @@ def select(version="", upstream_tag=""):
     repository = os.environ.get("GITHUB_REPOSITORY", "LeviRuntime/llvm-prebuilt")
     release = api_get(f"/repos/{repository}/releases/tags/v{version}")
     if release:
-        assets = {asset["name"] for asset in release.get("assets", [])}
+        assets = {asset["name"]: asset for asset in release.get("assets", [])}
         if not {ASSET, ASSET + ".sha256"}.issubset(assets) or release.get("draft"):
             raise ValueError(f"Existing release v{version} is incomplete; repair it explicitly")
-        return {"has_update": "false", "version": version, "tag": f"v{version}", "upstream_ref": upstream_tag}
+        checksum = (assets[ASSET].get("digest") or "").removeprefix("sha256:")
+        if not re.fullmatch(r"[a-f0-9]{64}", checksum):
+            request = urllib.request.Request(assets[ASSET + ".sha256"]["browser_download_url"], headers={"User-Agent": "LeviRuntime-LLVM-SDK"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                fields = response.read(1024).decode("utf-8").split()
+            if len(fields) != 2 or not re.fullmatch(r"[a-f0-9]{64}", fields[0]) or fields[1] != ASSET:
+                raise ValueError(f"Invalid SDK checksum in release v{version}")
+            checksum = fields[0]
+        return {"has_update": "false", "version": version, "tag": f"v{version}", "upstream_ref": upstream_tag, "sha256": checksum}
     return {
         "has_update": "true", "version": version, "tag": f"v{version}",
         "upstream_ref": upstream_tag, "source": source_commit(upstream_tag),
